@@ -174,3 +174,87 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# ==========================================
+# FUNGSI UPDATE (UBAH DATA)
+# ==========================================
+def update_stok_buku():
+    print("\n--- UPDATE STOK BUKU ---")
+    isbn = input("Masukkan ISBN Buku yang ingin diubah stoknya: ").strip()
+    stok_baru = input("Masukkan jumlah stok baru: ").strip()
+
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        query = "UPDATE BUKU SET stok = %s WHERE isbn = %s;"
+        cursor.execute(query, (int(stok_baru), isbn))
+        conn.commit()
+        
+        if cursor.rowcount > 0:
+            print(">> Berhasil memperbarui stok buku!")
+        else:
+            print(">> ISBN tidak ditemukan.")
+            
+        cursor.close()
+        conn.close()
+    except Error as e:
+        print(f"Error: {e}")
+
+# ==========================================
+# FUNGSI DELETE (HAPUS DATA)
+# ==========================================
+def hapus_peminjaman():
+    print("\n--- HAPUS DATA PEMINJAMAN ---")
+    no_pinjam = input("Masukkan Nomor Pinjam yang ingin dihapus (contoh: PNO001): ").strip()
+
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+        query = "DELETE FROM PEMINJAMAN WHERE no_pinjam = %s;"
+        cursor.execute(query, (no_pinjam,))
+        conn.commit()
+        
+        if cursor.rowcount > 0:
+            print(">> Berhasil menghapus data peminjaman!")
+        else:
+            print(">> Nomor Pinjam tidak ditemukan.")
+            
+        cursor.close()
+        conn.close()
+    except Error as e:
+        print(f"Error: {e}")
+
+def main():
+    init_db()
+    while True:
+        print("\n" + "="*40)
+        print(" MENU UTAMA SISTEM PERPUSTAKAAN (CRUD CLI)")
+        print("="*40)
+        print("1. [READ]   Lihat Daftar Tabel")
+        print("2. [READ]   Lihat Isi Data Tabel")
+        print("3. [CREATE] Tambah Data Peminjaman")
+        print("4. [CREATE] Tambah Data Pengembalian")
+        print("5. [UPDATE] Update Stok Buku")
+        print("6. [DELETE] Hapus Data Peminjaman")
+        print("7. Keluar")
+        
+        pilihan = input("Pilih menu (1-7): ").strip()
+
+        if pilihan == '1':
+            lihat_semua_tabel()
+        elif pilihan == '2':
+            nama = input("Masukkan nama tabel (contoh: BUKU/PEMINJAMAN): ").strip()
+            lihat_isi_tabel(nama)
+        elif pilihan == '3':
+            tambah_peminjaman()
+        elif pilihan == '4':
+            tambah_pengembalian()
+        elif pilihan == '5':
+            update_stok_buku()
+        elif pilihan == '6':
+            hapus_peminjaman()
+        elif pilihan == '7':
+            print("\nProgram selesai. Terima kasih!")
+            break
+        else:
+            print("Pilihan tidak valid, silakan coba lagi.")
