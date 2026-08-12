@@ -1,0 +1,176 @@
+import sqlite3
+
+# Nama file database SQLite
+DB_NAME = "perpustakaan.db"
+
+def init_db():
+    """Membuat database dan semua tabel berdasarkan ERD"""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    
+    # Aktifkan fitur Foreign Key support di SQLite
+    cursor.execute("PRAGMA foreign_keys = ON;")
+
+    # 1. Tabel KATEGORI
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS KATEGORI (
+        id_kategori TEXT PRIMARY KEY,
+        nama_kategori TEXT NOT NULL
+    );
+    """)
+
+    # 2. Tabel BUKU
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS BUKU (
+        isbn TEXT PRIMARY KEY,
+        judul TEXT NOT NULL,
+        pengarang TEXT,
+        tahun_terbit INTEGER,
+        stok INTEGER DEFAULT 0,
+        id_kategori TEXT,
+        FOREIGN KEY (id_kategori) REFERENCES KATEGORI(id_kategori) ON DELETE SET NULL ON UPDATE CASCADE
+    );
+    """)
+
+    # 3. Tabel ANGGOTA
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS ANGGOTA (
+        id_anggota TEXT PRIMARY KEY,
+        nama TEXT NOT NULL,
+        alamat TEXT,
+        no_telp TEXT,
+        tanggal_bergabung TEXT NOT NULL
+    );
+    """)
+
+    # 4. Tabel PETUGAS
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS PETUGAS (
+        id_petugas TEXT PRIMARY KEY,
+        nama_petugas TEXT NOT NULL,
+        shift TEXT,
+        no_telp_petugas TEXT
+    );
+    """)
+
+    # 5. Tabel PEMINJAMAN
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS PEMINJAMAN (
+        no_pinjam TEXT PRIMARY KEY,
+        tanggal_pinjam TEXT NOT NULL,
+        tanggal_kembali_seharusnya TEXT NOT NULL,
+        id_anggota TEXT NOT NULL,
+        id_petugas TEXT NOT NULL,
+        isbn TEXT NOT NULL,
+        FOREIGN KEY (id_anggota) REFERENCES ANGGOTA(id_anggota) ON DELETE CASCADE ON UPDATE CASCADE,
+        FOREIGN KEY (id_petugas) REFERENCES PETUGAS(id_petugas) ON DELETE CASCADE ON UPDATE CASCADE,
+        FOREIGN KEY (isbn) REFERENCES BUKU(isbn) ON DELETE CASCADE ON UPDATE CASCADE
+    );
+    """)
+
+    # 6. Tabel PENGEMBALIAN
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS PENGEMBALIAN (
+        no_kembali TEXT PRIMARY KEY,
+        no_pinjam TEXT NOT NULL,
+        tanggal_aktual_kembali TEXT NOT NULL,
+        denda REAL DEFAULT 0.0,
+        id_petugas TEXT NOT NULL,
+        FOREIGN KEY (no_pinjam) REFERENCES PEMINJAMAN(no_pinjam) ON DELETE CASCADE ON UPDATE CASCADE,
+        FOREIGN KEY (id_petugas) REFERENCES PETUGAS(id_petugas) ON DELETE CASCADE ON UPDATE CASCADE
+    );
+    """)
+
+    conn.commit()
+    conn.close()
+
+def lihat_semua_tabel():
+    """Melihat daftar semua tabel yang ada di database"""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
+    tables = cursor.fetchall()
+    conn.close()
+
+    print("\n--- DAFTAR TABEL ---")
+    if not tables:
+        print("Belum ada tabel di database.")
+    else:
+        for idx, table in enumerate(tables, 1):
+            print(f"{idx}. {table[0]}")
+
+def lihat_struktur_tabel(nama_tabel):
+    """Melihat struktur kolom dari tabel tertentu"""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    try:
+        cursor.execute(f"PRAGMA table_info({nama_tabel});")
+        columns = cursor.fetchall()
+        conn.close()
+
+        if not columns:
+            print(f"\nTabel '{nama_tabel}' tidak ditemukan.")
+            return
+
+        print(f"\n--- STRUKTUR TABEL: {nama_tabel.upper()} ---")
+        print(f"{'ID':<5} {'Nama Kolom':<25} {'Tipe Data':<15} {'PK':<5}")
+        print("-" * 50)
+        for col in columns:
+            # col structure: (cid, name, type, notnull, dflt_value, pk)
+            print(f"{col[0]:<5} {col[1]:<25} {col[2]:<15} {col[5]:<5}")
+    except Exception as e:
+        print(f"\nError: {e}")
+
+def lihat_isi_tabel(nama_tabel):
+    """Melihat semua data/baris di dalam tabel tertentu"""
+    conn = sqlite3.connect(DB_NAME)
+    cursor = conn.cursor()
+    try:
+        cursor.execute(f"SELECT * FROM {nama_tabel};")
+        rows = cursor.fetchall()
+        
+        # Ambil nama-nama kolom
+        column_names = [description[0] for description in cursor.description]
+        conn.close()
+
+        print(f"\n--- ISI DATA TABEL: {nama_tabel.upper()} ---")
+        print(" | ".join(column_names))
+        print("-" * (len(" | ".join(column_names)) + 5))
+        
+        if not rows:
+            print("(Data masih kosong)")
+        else:
+            for row in rows:
+                print(" | ".join(str(val) for val in row))
+    except Exception as e:
+        print(f"\nError: {e}")
+
+def main():
+    init_db()
+    while True:
+        print("\n" + "="*35)
+        print(" MENU PERPUSTAKAAN DATABASE (CLI)")
+        print("="*35)
+        print("1. Lihat Daftar Tabel")
+        print("2. Lihat Struktur Tabel")
+        print("3. Lihat Isi Data Tabel")
+        print("4. Keluar")
+        
+        pilihan = input("Pilih menu (1-4): ").strip()
+
+        if pilihan == '1':
+            lihat_semua_tabel()
+        elif pilihan == '2':
+            nama = input("Masukkan nama tabel (contoh: BUKU): ").strip()
+            lihat_struktur_tabel(nama)
+        elif pilihan == '3':
+            nama = input("Masukkan nama tabel (contoh: BUKU): ").strip()
+            lihat_isi_tabel(nama)
+        elif pilihan == '4':
+            print("\nProgram selesai.")
+            break
+        else:
+            print("Pilihan tidak valid, silakan coba lagi.")
+
+if __name__ == "__main__":
+    main()
